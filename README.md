@@ -1,3 +1,3 @@
-# Useful html template available for download
+# Useful html templates available for download
 
 
