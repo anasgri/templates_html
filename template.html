@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Feature engineering</title>
+
+    <style>
+      /* A4 paper sheet look: 210mm x 297mm
+     Usage: <div class="page"> ... </div>  (repeat .page for multiple sheets) */
+
+      :root {
+        --desk: #d9d9de; /* background behind the sheets */
+        --paper: #f9f9f7;
+        --ink: #1b1b1f;
+        --margin: 20mm; /* inner page margin */
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-size: 14px;
+      }
+
+      body {
+        background: var(--desk);
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 14pt;
+        line-height: 1.5;
+        padding: 10mm 0;
+      }
+
+      /* The sheet */
+      .page {
+        width: 210mm;
+        min-height: 297mm;
+        padding: var(--margin);
+        margin: 0 auto 10mm;
+        background: var(--paper);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.12),
+          0 8px 24px rgba(0, 0, 0, 0.18);
+        position: relative;
+        overflow: hidden;
+        line-height: 1.5;
+      }
+
+      /* Fixed height variant if you want strict A4 pages (content must fit) */
+      .page.fixed {
+        height: 297mm;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Images shrink to whatever space is left on the page (never cropped) */
+      .page img {
+        display: block;
+        width: 100%;
+        flex: 0 1 auto;
+        min-height: 0;
+        max-width: 100%;
+        object-fit: contain;
+        margin: 3mm auto;
+      }
+
+      /* Continuation of a list item that started on the previous page */
+      .page .cont {
+        padding-left: 40px;
+      }
+
+      /* Landscape variant: add class "landscape" */
+      .page.landscape {
+        width: 297mm;
+        min-height: 210mm;
+      }
+      .page.landscape.fixed {
+        height: 210mm;
+      }
+
+      /* Basic typography inside the sheet */
+      .page h1 {
+        font-size: 22pt;
+        margin: 0 0 6mm;
+        line-height: 1.2;
+      }
+      .page h2 {
+        font-size: 16pt;
+        margin: 8mm 0 3mm;
+        line-height: 1.25;
+      }
+      .page h3 {
+        font-size: 13pt;
+        margin: 6mm 0 2mm;
+      }
+      .page p {
+        margin: 0 0 3mm;
+        text-align: justify;
+        hyphens: auto;
+      }
+
+      .page li + li {
+        margin-top: 4mm;
+      }
+
+      .page ul {
+        margin: 0 0 3mm;
+      }
+
+      .page table {
+        width: 100%;
+        margin-top: 4mm;
+      }
+      .page .blockquot {
+        border: 1px solid rgb(77, 77, 177);
+        border-left: 10px solid rgb(77, 77, 177);
+        border-radius: 2px;
+        background-color: rgb(200, 207, 247);
+        padding: 5px 10px;
+        text-align: left;
+      }
+
+      /* Prism code blocks: wrap only when a line exceeds the page width */
+      .page pre[class*="language-"],
+      .page code[class*="language-"] {
+        white-space: pre-wrap; /* keep indentation, wrap only at the edge */
+        overflow-wrap: break-word; /* break a word only if it can't fit otherwise */
+        word-break: normal; /* never split words unnecessarily */
+        font-size: 10pt; /* pt scales properly for A4 print */
+        line-height: 1.4;
+        tab-size: 4;
+      }
+
+      .page pre[class*="language-"] {
+        max-width: 100%;
+        margin: 3mm 0;
+        padding: 3mm 4mm;
+        overflow: hidden;
+        break-inside: avoid;
+      }
+
+      /* Tables */
+      table th,
+      td {
+        border: 1.5px solid var(--ink);
+        text-align: center;
+      }
+
+      table th {
+        background-color: var(--desk);
+      }
+
+      table {
+        border-collapse: collapse;
+      }
+
+      /* Automatic page numbering footer.
+         Absolutely positioned inside the page's bottom margin, so it takes
+         no space and cannot affect the content layout. Any new .page div
+         is numbered automatically. */
+      body {
+        counter-reset: page-number;
+      }
+      .page {
+        counter-increment: page-number;
+      }
+      .page::after {
+        content: counter(page-number);
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 7mm;
+        text-align: center;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 9pt;
+        line-height: 1;
+        color: #77777f;
+        pointer-events: none;
+      }
+
+      .grid-table {
+        border-collapse: collapse;
+        margin: 0 auto;
+      }
+      .grid-table td {
+        width: 30px;
+        height: 30px;
+        border: 1px solid #333;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 22px;
+        background: #fff;
+      }
+      .grid-table td.hl {
+        background: #ffe599;
+      }
+
+      /* Small screens: scale the sheet down so it fits without side scrolling */
+      @media screen and (max-width: 230mm) {
+        .page {
+          transform-origin: top center;
+          zoom: 0.5;
+        }
+      }
+
+      /* Printing: remove the desk and shadow, one sheet per page */
+      @page {
+        size: A4;
+        margin: 0;
+      }
+
+      @media print {
+        html,
+        body {
+          background: none;
+          padding: 0;
+          width: 210mm;
+        }
+        .page {
+          margin: 0;
+          box-shadow: none;
+          page-break-after: always;
+          break-after: page;
+          zoom: 1;
+        }
+        .page:last-child {
+          page-break-after: auto;
+          break-after: auto;
+        }
+      }
+    </style>
+
+    <!-- Theme CSS -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/prism/9000.0.1/themes/prism-okaidia.css"
+      rel="stylesheet"
+    />
+
+    <!-- Core JS -->
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/prism/9000.0.1/prism.min.js"
+    ></script>
+
+    <!-- Optional Language (e.g., Python) -->
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/prism/9000.0.1/components/prism-python.min.js"
+    ></script>
+
+    <!-- latex -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+      onload="
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+          ],
+        })
+      "
+    ></script>
+  </head>
+  <body>
+    <div class="page fixed">
+      <pre><code class="language-python">
+    # Some python code here
+    print("Hello, World!")
+  </code></pre>
+      <p>Some LaTeX below:</p>
+      $$ \frac{\partial f}{\partial a} = 9a^2 $$
+    </div>
+  </body>
+</html>
